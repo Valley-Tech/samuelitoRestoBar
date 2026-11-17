@@ -76,6 +76,11 @@ export default {
   // Turno del chatbot (hora Colombia). La bienvenida sale una vez por cliente en cada turno.
   HORA_APERTURA: process.env.HORA_APERTURA || '12:00',
   HORA_CIERRE: process.env.HORA_CIERRE || '22:00',
+  // v3.9: memoria del turno. MEMORIA_IA=false → la IA usa solo el historial del CRM (como antes).
+  MEMORIA_IA: !/^(0|false|no)$/i.test(process.env.MEMORIA_IA || 'true'),
+  // v3.9: abrir el Flow de pedido con los datos que el cliente ya dio (nombre, teléfono, dirección, pago).
+  // Actívalo SOLO después de publicar el Flow con "init-values" (docs/FLOW-PEDIDO-PRECARGADO.md).
+  FLOW_PRECARGA: /^(1|true|si|yes)$/i.test(process.env.FLOW_PRECARGA || 'false'),
   DOMICILIO_VALOR: Number(process.env.DOMICILIO_VALOR ?? 3000),
   NOTIFY_NUMBERS: (process.env.NOTIFY_NUMBERS || '573137517489,573006342114').split(',').map((n) => n.replace(/\D/g, '')).filter(Boolean),
   RECORDATORIO_PEDIDO_MIN: Number(process.env.RECORDATORIO_PEDIDO_MIN) || 5, // cada cuántos minutos se recuerda

@@ -14,6 +14,12 @@ import { buscarPlatos, enviarTarjetas, hablaDePlatos, textoSinFoto, textoSoloDom
 import { nombrePorId } from '../data/catalogo.js';
 import config from '../config/env.js';
 import negocio from '../config/negocio.js';
+import { datosDe, recordar, usarNombres } from './memoria.js';
+import { datosEnTexto, telefonoLocal, PAGOS } from './datosCliente.js';
+
+// v3.9: la memoria muestra los productos por su nombre ("[Bot mostró el producto: Perro Suizo]").
+usarNombres((id) => nombrePorId[id] ?? id);
+const TEXTO_PAGO = { Efectivo: 'en efectivo', Transferencia: 'por transferencia', PSE: 'con PSE (link de pago)' };
 
 /**
  * v3.5 (igual que BlackStationBot): búsqueda de platos con IA y carrusel, conversación
@@ -29,6 +35,8 @@ function isWithinBusinessHours() {
 }
 
 const cop = (n) => `$${Number(n || 0).toLocaleString('es-CO')}`;
+// Cuentas para transferencia (las mismas del mensaje de siempre; v3.9 también las usa al responder "¿a qué cuenta?").
+const CUENTAS_BANCARIAS = `🏦Cuentas bancarias:\n\n*Nequi:* 3135364869\n*Mar** Ari***\n\n*Bancolombia Ahorros:* 70423175395\nMar** Pat** Ari**\n\n*Banco BBVA:* 0614001209`;
 
 // Botones del paso "confirmar pedido" (máx. 20 caracteres por botón).
 const BOTONES_CONFIRMAR = [
@@ -106,6 +114,10 @@ class MessageHandler {
         // Pedido de las últimas 3 h ("¿se demora?" después del cierre): lo atiende la IA, no el aviso de horario.
         const pedido = obtenerSesion(from)?.pedido;
         if (message?.type === 'text' && pedido?.enviadoAt && Date.now() - pedido.enviadoAt < 3 * 3600 * 1000) {
+          // v3.9: "¿y el valor?", "¿a qué cuenta?" sobre ese pedido → respuesta directa; lo demás, la IA (con memoria).
+          const anotados = datosEnTexto(message.text.body);
+          if (Object.keys(anotados).length) recordar(from, anotados);
+          if (await this.responderSobrePedido(from, message.text.body, anotados)) { await whatsappService.markAsRead(message.id); return; }
           await this.handleAssistandFlow(from, message.text.body, { botones: false });
           await whatsappService.markAsRead(message.id);
           return;
@@ -306,7 +318,28 @@ class MessageHandler {
         "flow_cta": "Pedido"
       },
     }
+    // v3.9: el Flow se abre con lo que el cliente ya dijo (nombre, teléfono, dirección, pago).
+    if (config.FLOW_PRECARGA) {
+      action.parameters.flow_action = 'navigate';
+      action.parameters.flow_action_payload = { screen: 'DETAILS', data: { init_values: this.valoresFlowPedido(to) } };
+    }
     return await whatsappService.sendFlow(to, action, textos);
+  }
+
+  /**
+   * v3.9: valores iniciales del Flow de pedido (las claves son los "name" de los campos del Flow:
+   * name, phone, address, pago). Solo van los que se conocen; el cliente los puede cambiar.
+   * Si dijo que recoge en el restaurante, la dirección queda vacía (así el Flow lo toma como recogida).
+   */
+  valoresFlowPedido(to) {
+    const d = datosDe(to);
+    const v = {};
+    if (d.nombre) v.name = d.nombre;
+    const tel = telefonoLocal(to);
+    if (/^3\d{9}$/.test(tel)) v.phone = tel;
+    if (d.direccion && d.entrega !== 'restaurante') v.address = d.direccion;
+    if (PAGOS.includes(d.pago)) v.pago = d.pago;
+    return v;
   }
   
   async menuReserva(to) {
@@ -934,7 +967,7 @@ else {
         pedidoStr: pedidoStrTemplate
       };
       sesion(to).esperandoComprobante = true;
-      response = `*Resumen de tu pedido*🛒:\n\n${pedidoStr}\n*Total:* $${datosPedido.monto.toLocaleString('es-CO')} COP\n\n🏦Cuentas bancarias:\n\n*Nequi:* 3135364869\n*Mar** Ari***\n\n*Bancolombia Ahorros:* 70423175395\nMar** Pat** Ari**\n\n*Banco BBVA:* 0614001209\n\nLuego, envíanos el comprobante de la transferencia (captura) para confirmar tu pedido 😊`;
+      response = `*Resumen de tu pedido*🛒:\n\n${pedidoStr}\n*Total:* $${datosPedido.monto.toLocaleString('es-CO')} COP\n\n${CUENTAS_BANCARIAS}\n\nLuego, envíanos el comprobante de la transferencia (captura) para confirmar tu pedido 😊`;
     }
     return response;
   }
@@ -946,6 +979,9 @@ else {
         await whatsappService.sendMessage(to, 'No encontré los datos de tu pedido 😔. Vuelve a enviarlo desde el carrito, por favor.');
         return;
       }
+      // v3.9: lo que puso en el Flow queda en la memoria del turno (para "¿y el valor?", adicionales, la IA).
+      const dir = String(datosPedido.datos.address ?? '').trim();
+      recordar(to, { pago: datosPedido.datos.pago, nombre: datosPedido.datos.name, entrega: esDomicilio(datosPedido.datos) ? 'domicilio' : 'restaurante', direccion: esDomicilio(datosPedido.datos) ? dir : undefined });
       // Domicilio ($3.000) solo si escribió una dirección, y una sola vez aunque el Flow llegue repetido.
       if (esDomicilio(datosPedido.datos)) {
         if (!datosPedido.domicilioIncluido) {
@@ -1463,6 +1499,12 @@ completeOrder(productos, data, { adicional = false } = {}) {
     const lower = t.toLowerCase().trim();
     const pregunta = this.isQuestion(lower);
 
+    // v3.9: pago, recoger/domicilio y dirección que el cliente escriba en cualquier momento.
+    const anotados = datosEnTexto(t);
+    if (Object.keys(anotados).length) recordar(from, anotados);
+    // v3.9: "¿y el valor?", "pago por transferencia", "a domicilio a la calle…" con un pedido en curso → respuesta directa.
+    if (await this.responderSobrePedido(from, t, anotados)) return;
+
     if (esCortesia(t)) {
       await whatsappService.sendMessage(from, this.pedidoPendiente(from) ? '¡Con gusto! 😊' : '¡Con gusto! 😊 Aquí estamos si necesitas algo más.');
       if (this.pedidoPendiente(from)) await this.recordarPedido(from);
@@ -1483,7 +1525,9 @@ completeOrder(productos, data, { adicional = false } = {}) {
     if (this.appointmentState[from]) return this.handleAppointmentFlow(from, lower);
 
     // "Hacer otra pregunta" o preguntas de tiempos, pagos, domicilio, estado del pedido → IA.
-    if (this.assistandState[from] || esPreguntaGeneral(t)) return this.handleAssistandFlow(from, t, { botones: pregunta });
+    // v3.9: un pedido con datos de pago ("2 perros, pago por transferencia") no es una pregunta general.
+    const esPedido = hablaDePlatos(t) && (!pregunta || esPeticionDeProducto(t));
+    if (this.assistandState[from] || (esPreguntaGeneral(t) && !esPedido)) return this.handleAssistandFlow(from, t, { botones: pregunta });
 
     // Platos: la IA completa el nombre y se muestran las tarjetas del catálogo.
     // v3.6: "¿qué hamburguesas tienes?", "¿tienen malteadas?" piden un producto: solo tarjetas, sin texto de la IA.
@@ -1616,8 +1660,76 @@ completeOrder(productos, data, { adicional = false } = {}) {
     const s = sesion(to);
     const intro = modo === 'agregar' ? '✅ Listo, lo agregué.\n\n' : modo === 'reemplazar' ? '✅ Listo, cambié tu pedido.\n\n' : '';
     const domicilio = negocio.domicilio ? `\n_(Si es a domicilio se suman ${cop(negocio.domicilio)})_` : '';
-    const texto = `${intro}*Tu pedido* 🛒\n\n${s.pedidoStr}\n\n*Subtotal:* ${cop(s.datosPedido?.monto)}${domicilio}\n\n¿Está todo bien?`;
+    const d = datosDe(to);
+    // Si ya dijo que recoge en el restaurante, no se le habla del domicilio.
+    const nota = d.entrega === 'restaurante' ? '' : d.entrega === 'domicilio' && negocio.domicilio ? `\n_(+ ${cop(negocio.domicilio)} del domicilio)_` : domicilio;
+    const texto = `${intro}*Tu pedido* 🛒\n\n${s.pedidoStr}\n\n*Subtotal:* ${cop(s.datosPedido?.monto)}${nota}${this.textoAnotado(to)}\n\n¿Está todo bien?`;
     await whatsappService.sendInteractiveButtons(to, texto.slice(0, 1024), BOTONES_CONFIRMAR);
+  }
+
+  /** v3.9: "📝 Anoté: a domicilio (Calle 10 # 9-133) · pagas en efectivo" (lo que el cliente ya dijo). */
+  textoAnotado(to) {
+    const d = datosDe(to);
+    const partes = [];
+    if (d.entrega === 'restaurante') partes.push('recoges en el restaurante');
+    if (d.entrega === 'domicilio') partes.push(`a domicilio${d.direccion ? ` (${d.direccion})` : ''}`);
+    if (d.pago) partes.push(`pagas ${TEXTO_PAGO[d.pago] ?? d.pago}`);
+    return partes.length ? `\n📝 Anoté: ${partes.join(' · ')}` : '';
+  }
+
+  /**
+   * v3.9: respuestas directas sobre el pedido en curso, sin pasar por la IA:
+   *   · "¿y el valor?", "¿cuánto es?" → el total de su pedido (y las cuentas si ya lo envió con transferencia);
+   *   · "pago por transferencia" / "paso a recoger" / "a domicilio a la calle…" (sin pedir un plato) → se anota y:
+   *     pedido sin terminar → se le recuerda; pedido ya enviado → cuentas con el total.
+   * Devuelve true si respondió.
+   */
+  async responderSobrePedido(to, t, anotados) {
+    const s = sesion(to);
+    const n = normalizar(t).replace(/[¿?¡!.,]/g, ' ').replace(/\s+/g, ' ').trim();
+    const palabras = n.split(' ').filter(Boolean).length;
+    const nombraPlato = hablaDePlatos(t);
+    const pendiente = this.pedidoPendiente(to);
+    const p = s.pedido;
+    const enviado = p?.estado === 'enviado' && Date.now() - (p.ultimoAt ?? p.enviadoAt ?? 0) < 3 * 3600 * 1000;
+    const preguntaTotal = palabras <= 8 && !nombraPlato && /\b(valor|total|cuanto (es|seria|serian|queda|quedaria|me sale|sale|debo|le debo|te debo|pago|toca|hay que pagar)|cuanto (vale|cuesta) (todo|el pedido|en total|mi pedido))\b/.test(n);
+    const d = datosDe(to);
+
+    if (preguntaTotal && (pendiente || enviado)) {
+      if (enviado) {
+        await whatsappService.sendMessage(to, `El total de tu pedido es *${cop(s.datosPedido?.monto)}* 🧾\n\n${s.pedidoStr}`);
+        if ((p.datos?.pago ?? d.pago) === 'Transferencia') await whatsappService.sendMessage(to, `${CUENTAS_BANCARIAS}\n\nCuando transfieras, envíanos la captura del comprobante 😊`);
+        return true;
+      }
+      const domicilio = d.entrega === 'domicilio' && negocio.domicilio ? `\n_(+ ${cop(negocio.domicilio)} del domicilio)_` : '';
+      const resumen = `Tu pedido va así 🧾\n\n${s.pedidoStr}\n\n*Subtotal:* ${cop(s.datosPedido?.monto)}${domicilio}${this.textoAnotado(to)}`;
+      if (p.estado === 'confirmar') {
+        await whatsappService.sendInteractiveButtons(to, `${resumen}\n\n¿Lo confirmamos?`.slice(0, 1024), BOTONES_CONFIRMAR);
+      } else {
+        await whatsappService.sendMessage(to, resumen);
+        await this.menuPedido(to, { header: '¿Seguimos con tu pedido? 😊', body: 'Solo falta que llenes tus datos de entrega y pago. Toca *Pedido* 👇' });
+      }
+      return true;
+    }
+
+    if (!Object.keys(anotados).length || nombraPlato || palabras > 18) return false;
+    const partes = [];
+    if (anotados.entrega === 'restaurante') partes.push('recoges en el restaurante');
+    if (anotados.entrega === 'domicilio') partes.push(`es a domicilio${anotados.direccion ? ` (${anotados.direccion})` : ''}`);
+    if (anotados.pago) partes.push(`pagas ${TEXTO_PAGO[anotados.pago] ?? anotados.pago}`);
+    const anote = `Listo, anoté que ${partes.join(' y ')} 👌`;
+    if (enviado) {
+      if (anotados.pago === 'Transferencia') { await whatsappService.sendMessage(to, `${anote}\nEl total es *${cop(s.datosPedido?.monto)}*.\n\n${CUENTAS_BANCARIAS}\n\nCuando transfieras, envíanos la captura del comprobante 😊`); return true; }
+      await whatsappService.sendMessage(to, `${anote}. Ya se lo aviso al restaurante 😊`);
+      return true;
+    }
+    if (pendiente) {
+      await whatsappService.sendMessage(to, anote);
+      await this.recordarPedido(to);
+      return true;
+    }
+    await whatsappService.sendMessage(to, `${anote}\n¿Qué te gustaría pedir? Escribe el plato o toca *Pedir* 😊`);
+    return true;
   }
 
   /** Confirmó: se manda el Flow de datos (entrega y pago). */
