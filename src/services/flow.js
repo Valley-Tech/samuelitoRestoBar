@@ -37,6 +37,9 @@ export const getNextScreen = async (decryptedBody, productos, total, pedidoStr, 
     let details;
     switch (screen) {
       case "DETAILS":
+        // v3.10: observaciones del chat que no estén en Recomendaciones + lo que alcanzó a llenar (pedido sin formulario).
+        if (numero && data) Object.assign(data, messageHandler.conObservaciones(numero, data));
+        if (numero) messageHandler.flowParcial(numero, data);
         if (data.recomendacion && data.address) {
           (total += 3000).toLocaleString('es-CO');
           details = `Nombre:    ${data.name}\n
@@ -85,10 +88,15 @@ Medio de pago:    ${data.pago}`;
         };
         break;
       case "SUMMARY":
-        messageHandler.completeHiring(pedidoStr, data, numero);
-        messageHandler.completeOrder(productos, data);
-        // v3.5: el pedido quedó enviado (para recordatorios y adicionales dentro de ADICIONAL_MINUTOS).
-        messageHandler.pedidoEnviado(numero, data);
+        // v3.10: si el pedido ya se envió con los datos del chat, no se repite la comanda ni Sheets.
+        if (!(numero && messageHandler.flowTardio(numero))) {
+          // v3.10: aunque el cliente borre Recomendaciones en el Flow, sus observaciones del chat llegan a la cocina.
+          if (numero && data) Object.assign(data, messageHandler.conObservaciones(numero, data));
+          messageHandler.completeHiring(pedidoStr, data, numero);
+          messageHandler.completeOrder(productos, data);
+          // v3.5: el pedido quedó enviado (para recordatorios y adicionales dentro de ADICIONAL_MINUTOS).
+          messageHandler.pedidoEnviado(numero, data);
+        }
         result = {
           ...SCREEN_RESPONSES.SUCCESS,
           data: {

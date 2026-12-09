@@ -156,6 +156,7 @@ export function resumenDatos(numero) {
   if (d.entrega === 'restaurante') partes.push('recoge en el restaurante');
   if (d.entrega === 'domicilio') partes.push(`es a domicilio${d.direccion ? ` (${d.direccion})` : ''}`);
   else if (d.direccion) partes.push(`dirección: ${d.direccion}`);
+  if (Array.isArray(d.observaciones) && d.observaciones.length) partes.push(`observaciones para la cocina: ${d.observaciones.join(' · ')}`);
   if (d.pizza?.sabor && !d.pizza.agregada) partes.push(`pizza ${d.pizza.sabor}${d.pizza.tamano ? ` de ${d.pizza.tamano} porciones` : ''}${d.pizza.decision === 'uno' ? ' de un solo sabor' : d.pizza.decision === 'combinar' ? ' combinada' : ''}`);
   const s = obtenerSesion(numero);
   const estado = { confirmar: 'sin confirmar', datos: 'confirmado, falta llenar el formulario', enviado: 'ya enviado al restaurante' }[s?.pedido?.estado];

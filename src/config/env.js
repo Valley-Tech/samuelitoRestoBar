@@ -78,6 +78,9 @@ export default {
   HORA_CIERRE: process.env.HORA_CIERRE || '22:00',
   // v3.9: memoria del turno. MEMORIA_IA=false → la IA usa solo el historial del CRM (como antes).
   MEMORIA_IA: !/^(0|false|no)$/i.test(process.env.MEMORIA_IA || 'true'),
+  // v3.10: si el cliente ignora el formulario del pedido, tras el último recordatorio el pedido se envía con
+  // los datos del chat (nombre, celular, entrega, dirección si es a domicilio, pago y observaciones). false = como antes.
+  PEDIDO_SIN_FLOW: !/^(0|false|no)$/i.test(process.env.PEDIDO_SIN_FLOW || 'true'),
   // v3.9: abrir el Flow de pedido con los datos que el cliente ya dio (nombre, teléfono, dirección, pago).
   // Actívalo SOLO después de publicar el Flow con "init-values" (docs/FLOW-PEDIDO-PRECARGADO.md).
   FLOW_PRECARGA: /^(1|true|si|yes)$/i.test(process.env.FLOW_PRECARGA || 'false'),

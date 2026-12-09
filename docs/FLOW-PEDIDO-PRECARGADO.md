@@ -10,7 +10,8 @@ Con `FLOW_PRECARGA=true` el bot abre el Flow de pedido con lo que el cliente ya 
 }
 ```
 
-Solo van los datos conocidos. Las claves son los `name` de los campos del Flow de Samuelito
+Solo van los datos conocidos. Desde la v3.10 también va `recomendacion` con las observaciones que el cliente
+dio en el chat ("Sin cebolla · Poca salsa"); el campo ya está declarado abajo, no hay que cambiar el Flow. Las claves son los `name` de los campos del Flow de Samuelito
 (`name`, `phone`, `address`, `pago`); `pago` usa los mismos ids del Dropdown (`Efectivo`, `PSE`, `Transferencia`).
 
 ## Cambios en el Flow (Flow Builder de Meta)

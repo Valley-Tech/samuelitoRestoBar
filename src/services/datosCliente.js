@@ -48,12 +48,14 @@ export function direccionEnTexto(texto) {
   const original = String(texto ?? '').replace(/\s+/g, ' ').trim();
   const t = normalizar(original);
   const via = /\b(calle|cll|cl|carrera|cra|kra|kr|cr|carera|diagonal|dg|transversal|tv|avenida|av|manzana|mz|barrio|br|urbanizacion|urb|conjunto|vereda|corregimiento|apto|apartamento|casa)\b\.?\s*(no\.?|numero|#|n°)?\s*[\w-]*\d|\b(calle|carrera|cra|cll|kr|diagonal|transversal|avenida)\s+\d+\w?\s*(#|no\.?|n°|numero)\s*\d+/;
-  const m = t.match(via);
+  // v3.10: hoteles y residencias ("para el hotel Pa mi Tierra habitación #13").
+  const lugar = /\b(hotel|hostal|hospedaje|residencias?|edificio|conjunto|condominio|finca|hacienda)\b\s+[a-z0-9]/;
+  const m = t.match(via) ?? t.match(lugar);
   if (!m) return null;
   // Desde la palabra de la vía hasta el final de la frase (máx. 120 caracteres), con las tildes originales.
   const inicio = m.index;
   const resto = original.slice(inicio);
-  const fin = resto.search(/[.\n]\s+[A-ZÁÉÍÓÚ¿¡]|,\s*(pago|me avisas|gracias|porfa|por favor)/i);
+  const fin = resto.search(/[.\n]\s+[A-ZÁÉÍÓÚ¿¡]|,\s*(pago|me avisas|gracias|porfa|por favor)|\n|\s+pago\s+(en|con|por)?\s*(efectivo|transferencia|nequi|pse)/i);
   const dir = (fin > 0 ? resto.slice(0, fin) : resto).replace(/[.,;\s]+$/, '').slice(0, 120);
   return dir.length >= 6 ? dir : null;
 }
