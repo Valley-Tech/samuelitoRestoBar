@@ -80,9 +80,77 @@ export const product_names = {
 
 export const nombrePorId = Object.fromEntries(Object.entries(product_names).map(([nombre, id]) => [id, nombre]));
 
-// Precios: se toman del CSV del catálogo de Meta (docs/catalogo-meta-samuelito.csv, columna price) si existe.
-// Aquí puedes fijar uno a mano: "Perro Clásico": 15000.
-export const precios = {};
+// v3.12 · Precios de venta de Loggro POS (GET https://api.pirpos.com/products, consulta del 9-dic-2026;
+// las limonadas son subproductos de "LIMONADAS"). Sin precio, un plato pedido por escrito NO entraba al
+// pedido: el bot solo mostraba su tarjeta (ni el CSV del catálogo de Meta ni el CRM tenían precios).
+// Mandan sobre el CSV de Meta y el catálogo en línea. Si cambias un precio en Loggro, cámbialo aquí.
+// (Solo precios de venta: los costos de Loggro no van en el repo, que es público.)
+export const precios = {
+  "Chips de Plátano con Suero": 19900,
+  "Patacones de la Casa": 20000,
+  "Don Chicharrón": 29900,
+  "Canastas del Mar": 27000,
+  "Cóctel de Camarones": 29900,
+  "Chorizo Artesanal Santarrosano": 24500,
+  "Chorizo Artesanal Mexicano": 24500,
+  "Baby en Salsa de Champiñones": 58500,
+  "Lomo imperial con Fettuccine a los 4 Quesos": 58500,
+  "Lomito Mar y Tierra": 58500,
+  "Baby Beef": 49500,
+  "Churrasco de Res": 49500,
+  "Churrasco de Cerdo": 39500,
+  "Churrasco de Cerdo en Salsa con Tocineta": 49500,
+  "Steak Pimienta": 49900,
+  "Cazuela de Mariscos": 68000,
+  "Costillas BBQ Premium": 54500,
+  "Churrasco de Cerdo Gratinado": 48500,
+  "Pechuga al Grill": 39000,
+  "Pechuga Gratinada": 47900,
+  "Pechuga en Salsa con Tocineta": 47900,
+  "Parrillada Mixta": 67900,
+  "New York Steak": 99000,
+  "Rib Eye Steak": 135000,
+  "Picada de la Casa (Para 2)": 55000,
+  "Picada de la Casa (Para 4)": 99000,
+  "Mini Burger x3": 28000,
+  "Chicken Fingers": 28500,
+  "Salmón Pepper Pink": 56700,
+  "Pastas al Ajillo": 44500,
+  "Pastas Alfred": 41900,
+  "Camarones al Ajillo": 42500,
+  "Arroz Samuelito": 39800,
+  "Arroz de Camarones": 39800,
+  "Club Sándwich": 27000,
+  "Ensalada con Atún": 35500,
+  "Ensalada con Pollo": 35500,
+  "Sushi Samuelito Rolls": 47500,
+  "Clasic Burger": 27000,
+  "Hamburguesa Felipa": 31900,
+  "Samuelito Burger": 41900,
+  "Perro Hawaiano": 18000,
+  "Perro Clásico": 14000,
+  "Perro Suizo": 25000,
+  "Salchipupera": 34500,
+  "Salchipapa Tradicional": 19000,
+  "Desgranado de la Casa": 32500,
+  "Desgranado Pupero": 34500,
+  "Caja Barrilera": 67900,
+  "Chicharrón al Barril": 42000,
+  "Costillas BBQ al barril": 54500,
+  "Frutos Amarillos": 17000,
+  "Frutos Rojos": 17000,
+  "Maracumango": 15000,
+  "Limonada cerezada": 17000,
+  "Hierba Buena": 15000,
+  "Limonada de coco": 20000,
+  "Limonada Natural": 10000,
+  "Brownie con Helado": 19500,
+  "Malteada de Oreo": 18000,
+  "Panacota de Frutos Rojos": 13500,
+  "Malteada de Nutela": 18000,
+  "Malteada de Milo": 18000,
+  "Malteada de Café": 12000,
+};
 
 // soloDomingo: la sección solo se ofrece los domingos (BARRIL_SOLO_DOMINGO=false lo desactiva).
 export const CATALOGOS = {

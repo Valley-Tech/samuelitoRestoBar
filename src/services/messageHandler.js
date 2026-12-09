@@ -1588,6 +1588,11 @@ completeOrder(productos, data, { adicional = false } = {}) {
 
     // v3.9: pago, recoger/domicilio y dirección que el cliente escriba en cualquier momento.
     const anotados = datosEnTexto(t);
+    // v3.12: la dirección con sus mayúsculas y tildes ("barrio La Granja"): el texto sin observaciones viene normalizado.
+    if (anotados.direccion) {
+      const dirOriginal = direccionEnTexto(saludo ? resto : texto);
+      if (dirOriginal && normalizar(dirOriginal) === normalizar(anotados.direccion)) anotados.direccion = dirOriginal;
+    }
     if (Object.keys(anotados).length) recordar(from, anotados);
     // v3.9: "¿y el valor?", "pago por transferencia", "a domicilio a la calle…" con un pedido en curso → respuesta directa.
     if (await this.responderSobrePedido(from, t, anotados)) return;

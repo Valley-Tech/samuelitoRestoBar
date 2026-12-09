@@ -101,7 +101,8 @@ export const sinObservaciones = (texto) => /^(no+|nop|nope|ninguna|ninguno|nada|
 
 /** ¿El cliente está pidiendo/comprando (no preguntando)? */
 const COMPRA = /\b(quiero|quisiera|queremos|deseo|deseamos|necesito|necesitamos|regalame|regaleme|regalenme|regalanos|dame|deme|denme|danos|mandame|mandeme|manden|mandenme|traeme|traigame|vendeme|vendame|ponme|pongame|anotame|anoteme|agregame|agregueme|enviame|envieme|pideme|me (?:regala|regalas|regalan|da|das|dan|trae|traes|traen|manda|mandas|mandan|vende|vendes|venden|pone|pones|ponen|envia|envias|envian|anota|anotas|agrega|agregas|puedes vender|puede vender|pueden vender|pueden mandar|puedes mandar|pueden regalar|puedes regalar)|para (?:pedir|pedirte|pedirle|pedirles|ordenar|encargar)|pedirte|pedirle|pedirles|ordenar|encargar|voy a (?:querer|pedir|llevar)|vamos a (?:querer|pedir|llevar)|me llevo|nos llevamos|agrega|agregue|agregale|sumale|suma)\b/;
-const EMPIEZA_CANTIDAD = /^(?:y\s+|tambien\s+|ademas\s+|otra?\s+)?(?:un|una|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|\d{1,2})\b/;
+// v3.12: también "unos" / "unas" ("y unas chips de plátano").
+const EMPIEZA_CANTIDAD = /^(?:y\s+|tambien\s+|ademas\s+|otra?\s+)?(?:un|una|uno|unos|unas|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|\d{1,2})\b/;
 export const esCompra = (texto) => {
   const t = normalizar(texto).replace(/[¿?¡!.,]/g, ' ').replace(/\s+/g, ' ').trim();
   return COMPRA.test(t) || EMPIEZA_CANTIDAD.test(t);

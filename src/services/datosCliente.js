@@ -49,13 +49,15 @@ export function direccionEnTexto(texto) {
   const t = normalizar(original);
   const via = /\b(calle|cll|cl|carrera|cra|kra|kr|cr|carera|diagonal|dg|transversal|tv|avenida|av|manzana|mz|barrio|br|urbanizacion|urb|conjunto|vereda|corregimiento|apto|apartamento|casa)\b\.?\s*(no\.?|numero|#|n°)?\s*[\w-]*\d|\b(calle|carrera|cra|cll|kr|diagonal|transversal|avenida)\s+\d+\w?\s*(#|no\.?|n°|numero)\s*\d+/;
   // v3.10: hoteles y residencias ("para el hotel Pa mi Tierra habitación #13").
-  const lugar = /\b(hotel|hostal|hospedaje|residencias?|edificio|conjunto|condominio|finca|hacienda)\b\s+[a-z0-9]/;
-  const m = t.match(via) ?? t.match(lugar);
+  // v3.12: barrios y veredas por su nombre, sin número ("para el barrio La Granja", "a la vereda El Tigre").
+  const lugar = /\b(hotel|hostal|hospedaje|residencias?|edificio|conjunto|condominio|finca|hacienda)\b\s+[a-z0-9]|\b(barrio|urbanizacion|urb|vereda|corregimiento|ciudadela)\s+(?!(?:de|del|donde|que|cual|y|o|por|para|a|al|en|es|esta|queda)\b)(?:(?:el|la|los|las)\s+)?[a-z]{3,}/;
+  // v3.12: la que aparezca primero ("barrio Los Álamos manzana 4 casa 12" empieza en "barrio").
+  const m = [t.match(via), t.match(lugar)].filter(Boolean).sort((a, b) => a.index - b.index)[0];
   if (!m) return null;
   // Desde la palabra de la vía hasta el final de la frase (máx. 120 caracteres), con las tildes originales.
   const inicio = m.index;
   const resto = original.slice(inicio);
-  const fin = resto.search(/[.\n]\s+[A-ZÁÉÍÓÚ¿¡]|,\s*(pago|me avisas|gracias|porfa|por favor)|\n|\s+pago\s+(en|con|por)?\s*(efectivo|transferencia|nequi|pse)/i);
+  const fin = resto.search(/[.\n]\s+[A-ZÁÉÍÓÚ¿¡]|,\s*(pago|me avisas|gracias|porfa|por favor)|\n|\s+pago\s+(en|con|por)?\s*(efectivo|transferencia|nequi|pse)|,?\s+(por favor|porfa|porfis|gracias)\b/i);
   const dir = (fin > 0 ? resto.slice(0, fin) : resto).replace(/[.,;\s]+$/, '').slice(0, 120);
   return dir.length >= 6 ? dir : null;
 }
