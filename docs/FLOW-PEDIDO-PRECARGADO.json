@@ -1,0 +1,212 @@
+{
+    "version": "7.3",
+    "data_api_version": "3.0",
+    "routing_model": {
+        "DETAILS": [
+            "SUMMARY"
+        ],
+        "SUMMARY": []
+    },
+    "screens": [
+        {
+            "id": "DETAILS",
+            "title": "Pedido",
+            "data": {
+                "init_values": {
+                    "type": "object",
+                    "properties": {
+                        "name": {
+                            "type": "string"
+                        },
+                        "phone": {
+                            "type": "string"
+                        },
+                        "paradonde": {
+                            "type": "string"
+                        },
+                        "address": {
+                            "type": "string"
+                        },
+                        "pago": {
+                            "type": "string"
+                        },
+                        "recomendacion": {
+                            "type": "string"
+                        }
+                    },
+                    "__example__": {
+                        "name": "Ana",
+                        "phone": "3001234567",
+                        "paradonde": "domicilio",
+                        "address": "Calle 10 # 9-133",
+                        "pago": "Efectivo",
+                        "recomendacion": "Sin cebolla"
+                    }
+                }
+            },
+            "layout": {
+                "type": "SingleColumnLayout",
+                "children": [
+                    {
+                        "type": "Form",
+                        "name": "details_form",
+                        "init-values": "${data.init_values}",
+                        "children": [
+                            {
+                                "type": "TextHeading",
+                                "text": "Ingresa tus datos:"
+                            },
+                            {
+                                "type": "TextInput",
+                                "label": "Nombre:",
+                                "name": "name",
+                                "required": true
+                            },
+                            {
+                                "type": "TextInput",
+                                "label": "Celular de contacto:",
+                                "name": "phone",
+                                "input-type": "phone",
+                                "required": true
+                            },
+                            {
+                                "type": "RadioButtonsGroup",
+                                "name": "paradonde",
+                                "required": true,
+                                "data-source": [
+                                    {
+                                        "id": "restaurante",
+                                        "title": "Recoger en restaurante"
+                                    },
+                                    {
+                                        "id": "domicilio",
+                                        "title": "Pedir a domicilio"
+                                    }
+                                ],
+                                "label": "Tu pedido es para:"
+                            },
+                            {
+                                "type": "If",
+                                "condition": "${form.paradonde}=='domicilio'",
+                                "then": [
+                                    {
+                                        "type": "TextInput",
+                                        "label": "Dirección:",
+                                        "name": "address",
+                                        "required": true
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "Dropdown",
+                                "label": "Medio de pago:",
+                                "name": "pago",
+                                "required": true,
+                                "data-source": [
+                                    {
+                                        "id": "Efectivo",
+                                        "title": "Efectivo"
+                                    },
+                                    {
+                                        "id": "PSE",
+                                        "title": "En Linea (Nequi, Daviplata, Bancolombia, Tarjetas, QR, Etc."
+                                    },
+                                    {
+                                        "id": "Transferencia",
+                                        "title": "Transferencia bancaria"
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "TextArea",
+                                "label": "Recomendaciones:",
+                                "helper-text": "Indica recomendaciones o adicionales en tu pedido. Ejemplo: Sin lechuga.",
+                                "name": "recomendacion",
+                                "required": false
+                            },
+                            {
+                                "type": "Footer",
+                                "label": "Continue",
+                                "on-click-action": {
+                                    "name": "data_exchange",
+                                    "payload": {
+                                        "name": "${form.name}",
+                                        "recomendacion": "${form.recomendacion}",
+                                        "address": "${form.address}",
+                                        "phone": "${form.phone}",
+                                        "pago": "${form.pago}",
+                                        "paradonde": "${form.paradonde}"
+                                    }
+                                }
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "id": "SUMMARY",
+            "title": "Resumen de datos",
+            "terminal": true,
+            "data": {
+                "details": {
+                    "type": "string",
+                    "__example__": ""
+                },
+                "name": {
+                    "type": "string",
+                    "__example__": ""
+                },
+                "recomendacion": {
+                    "type": "string",
+                    "__example__": ""
+                },
+                "address": {
+                    "type": "string",
+                    "__example__": ""
+                },
+                "phone": {
+                    "type": "string",
+                    "__example__": ""
+                },
+                "pago": {
+                    "type": "string",
+                    "__example__": ""
+                }
+            },
+            "layout": {
+                "type": "SingleColumnLayout",
+                "children": [
+                    {
+                        "type": "Form",
+                        "name": "confirmation_form",
+                        "children": [
+                            {
+                                "type": "TextHeading",
+                                "text": "Confirma tus datos:"
+                            },
+                            {
+                                "type": "TextBody",
+                                "text": "${data.details}"
+                            },
+                            {
+                                "type": "Footer",
+                                "label": "Confirmar",
+                                "on-click-action": {
+                                    "name": "data_exchange",
+                                    "payload": {
+                                        "name": "${data.name}",
+                                        "recomendacion": "${data.recomendacion}",
+                                        "address": "${data.address}",
+                                        "phone": "${data.phone}",
+                                        "pago": "${data.pago}"
+                                    }
+                                }
+                            }
+                        ]
+                    }
+                ]
+            }
+        }
+    ]
+}

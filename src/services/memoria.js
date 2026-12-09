@@ -179,7 +179,7 @@ export function historialParaIA(numero, textoActual = '') {
   const resumen = resumenDatos(numero);
   if (resumen) {
     history.unshift(
-      { role: 'user', text: `[Nota del sistema de ${negocio.nombre}, no es del cliente: datos que el cliente ya dio hoy → ${resumen}. No se los vuelvas a preguntar; si pregunta por su pedido o el pago, tenlos en cuenta.]` },
+      { role: 'user', text: `[Nota del sistema de ${negocio.nombre}, no es del cliente: datos que el cliente ya dio hoy → ${resumen}. No se los vuelvas a preguntar; si pregunta por su pedido o el pago, tenlos en cuenta. Nunca digas que el pedido quedó confirmado, enviado o en preparación: eso solo lo hace el sistema.]` },
       { role: 'model', text: 'Entendido.' },
     );
   }

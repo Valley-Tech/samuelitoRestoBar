@@ -27,8 +27,10 @@
             "init_values": {
               "name": "Prueba",
               "phone": "3001234567",
+              "paradonde": "domicilio",
               "address": "Calle 10 # 9-133",
-              "pago": "Efectivo"
+              "pago": "Efectivo",
+              "recomendacion": "Sin cebolla"
             }
           }
         }

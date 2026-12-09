@@ -37,6 +37,10 @@ export const getNextScreen = async (decryptedBody, productos, total, pedidoStr, 
     let details;
     switch (screen) {
       case "DETAILS":
+        // v3.10.1: si el cliente eligió "Recoger en restaurante", la dirección no cuenta aunque haya quedado
+        // escrita o precargada (el campo se oculta pero Meta puede enviar el valor).
+        if (data && data.paradonde === 'restaurante') data.address = '';
+        if (data) delete data.paradonde;
         // v3.10: observaciones del chat que no estén en Recomendaciones + lo que alcanzó a llenar (pedido sin formulario).
         if (numero && data) Object.assign(data, messageHandler.conObservaciones(numero, data));
         if (numero) messageHandler.flowParcial(numero, data);

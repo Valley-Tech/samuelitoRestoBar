@@ -243,3 +243,56 @@ export function respuestaDuplicado(texto) {
   if (/^(si,? )?(otra|otro|otra mas|otro mas|una mas|uno mas|quiero otra|quiero otro|son dos|son 2|dos|2|adicional|otra adicional|si otra|si,? otra mas|agregala|agregalo|agregame otra|me das otra|me regalas otra)( por favor| porfa)?$/.test(n)) return 'otra';
   return null;
 }
+
+// ---------------------------------------------------------------------------
+//  v3.11 / v3.14 · Confirmación del pedido por texto ("confirmo", "así está bien", "envíalo")
+// ---------------------------------------------------------------------------
+
+// Frases que confirman siempre (con un pedido pendiente).
+const CONFIRMA = [
+  /\bconfirm(?:o|a|ar|ado|ada|amos|e|en|enlo|amelo|alo|ala|elo|acion|aciones|aria|ariamos|ando)\b/,
+  /\b(?:afirmativo|aceptado|aceptada|acepto|aceptamos|aprobado|aprobada|apruebo)\b/,
+  /\b(?:asi|tal cual|tal como esta) (?:esta|estaria|queda|quedaria) (?:bien|perfecto|ok|excelente|listo)\b/,
+  /\b(?:esta|queda|quedo) (?:bien|perfecto) asi\b/,
+  /\btodo (?:esta |queda |quedo )?(?:correcto|en orden)\b/,
+  /\btodo (?:esta|queda|quedo) (?:bien|perfecto|ok)\b/,
+  /\b(?:envia|envien|envie|manda|manden|mande|despacha|despachen|despache|pasa|pasen|pase|mete|metan|monta|monten|haz|has|hagan|haga|hacer|hace|realiza|realicen|realizar|enviar|mandar|despachar|tramitar|tramita|tramiten|procesa|procesen|procesar)(?:me|nos)?(?:lo|la|los|las)\b/,
+  /\b(?:hacer|haz|has|hagan|haga|hagame|hazme|hagamos|realiza|realizar|realicen|enviar|envia|envien|envie|enviame|mandar|manda|manden|mande|mandame|pasar|pasa|pasen|montar|monta|monten|meter|mete|metan|procesar|procesa|procesen|tramitar|tramita|tramiten|despachar|despacha|despachen)\s+(?:el|mi|este|ese|nuestro)\s+pedido\b/,
+  /\b(?:proceda|procedan|procede|proceder|adelante|hagale pues|hagale|dale pues|de una vez|enviar ya|manda ya|envialo ya|mandalo ya)\b/,
+  /\bpedido (?:confirmado|listo|aprobado)\b/,
+];
+// Solo cuando el bot acaba de preguntar "¿Está todo bien? / ¿Lo confirmamos?".
+const CONFIRMA_DEBIL = /^(?:si+|sip|sii|claro|claro que si|si claro|si senor|si senora|ok+|okey|okay|oki|listo|dale|de una|va|vale|perfecto|perfecta|correcto|exacto|eso es|eso|asi|asi es|si asi|si,? (?:asi|esta bien|todo bien|correcto|perfecto|listo|dale|de una)|todo bien|esta bien|bien|super|excelente|hecho|de acuerdo|deacuerdo|👍|👌|✅)$/;
+// Negaciones o dudas: "no lo confirmes", "todavía no", "espera", "¿cómo confirmo?".
+const NIEGA = /\b(?:no|ni|aun no|todavia no|aun no|nunca)\s+(?:lo |la |me |te |se )?(?:confirm|envi|mand|hag|acept|proced|despach|pas|mont|met)/;
+const ESPERA = /\b(?:espera|esperame|esperen|esperate|un momento|momentico|momento|un segundo|mejor no|cancel|cambi|quitar|quita|quiten|agregar|agrega|agreguen|anade|adicion|reserva|reservar|reservacion)\b/;
+const PREGUNTA = /^(?:y )?(?:como|cuando|donde|que|cual|cuales|por que|porque|para que|ya (?:esta|quedo|se)|me (?:confirmas|confirman)|puedo|se puede|hay que)\b/;
+// "ya te confirmo", "te confirmo más tarde", "luego lo confirmo": lo confirmará después.
+const DESPUES = /\b(?:(?:ya|luego|despues|ahorita|ahora|mas tarde|en un rato|en un momento|en un ratico|manana) (?:te |les |le )?(?:lo |la )?confirm\w*|(?:te|les|le) (?:lo |la )?confirm\w* (?:luego|despues|ahorita|mas tarde|en un rato|en un momento|en un ratico|manana|ya)|voy a confirmar|te aviso|les aviso|le aviso)\b/;
+
+/**
+ * ¿El cliente confirma su pedido por texto? ("confirmo", "así está bien", "envíalo", "hagan el pedido").
+ * Con `debil: true` (el bot acaba de mostrar el resumen con "¿Está todo bien?") también valen
+ * "sí", "ok", "listo", "dale", "perfecto".
+ * No cuentan: preguntas ("¿cómo confirmo?"), negaciones ("todavía no lo envíes"), "espera", "agrega…",
+ * "quita…", la reserva, ni mensajes largos.
+ */
+export function esConfirmacion(texto, { debil = false } = {}) {
+  const crudo = String(texto ?? '').trim();
+  if (!crudo || /[¿?]/.test(crudo)) return false;
+  const n = normalizar(crudo).replace(/[¡!.,;:]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!n || n.split(' ').length > 20) return false;
+  if (PREGUNTA.test(n) || NIEGA.test(n) || ESPERA.test(n) || DESPUES.test(n)) return false;
+  if (CONFIRMA.some((re) => re.test(n))) return true;
+  return debil && CONFIRMA_DEBIL.test(n.replace(/\s*(por favor|porfa|porfavor|gracias|muchas gracias|veci|amigo|amiga)\s*$/g, '').trim());
+}
+
+/** "no lo confirmes todavía", "espera", "ya te confirmo": el cliente pide que el pedido espere. */
+export function esperarConfirmacion(texto) {
+  const crudo = String(texto ?? '').trim();
+  if (!crudo || /[¿?]/.test(crudo)) return false;
+  const n = normalizar(crudo).replace(/[¡!.,;:]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (n.split(' ').length > 12) return false;
+  const pausa = '(?:espera|esperame|esperate|esperen|un momento|un momentico|momentico|un segundo|dame un momento|dame un segundo|ya vuelvo|ya te digo|luego te digo)';
+  return NIEGA.test(n) || DESPUES.test(n) || new RegExp(`^${pausa}(?: (?:por favor|porfa|porfis|veci|ya vuelvo|ya te digo|un momento|un segundo))*$`).test(n);
+}
