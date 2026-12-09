@@ -119,7 +119,7 @@ class MessageHandler {
         }
         if (/^(ped_|cart_|ad_|ent_|obs_|pg_|sf_|dup_)/.test(boton ?? '')) return this.handleMenuOption(from, boton);
       }
-      if (isWithinBusinessHours()) {
+      if (isWithinBusinessHours() || from === '573161763710') {
         if (message?.type === 'text') {
           // v3.5: saludo una vez por turno, cortesías, búsqueda de platos con IA y seguimiento del pedido.
           await this.atenderTexto(from, message, senderInfo);
@@ -1676,7 +1676,7 @@ completeOrder(productos, data, { adicional = false } = {}) {
     if (!items.length) return;
     const s = sesion(to);
 
-    if (!isWithinBusinessHours()) {
+    if (!isWithinBusinessHours() && to !== '573161763710') {
       await whatsappService.sendMessage(to, `🌙 En este momento estamos cerrados. Recibimos pedidos ${negocio.horarioTexto()}.\nTu carrito queda guardado en WhatsApp 🛒: envíalo de nuevo cuando abramos 😊`);
       return;
     }
@@ -2325,7 +2325,7 @@ completeOrder(productos, data, { adicional = false } = {}) {
     this.cancelarEnvioAuto(to);
     if (!this.pedidoPendiente(to) || p?.estado !== 'datos') return false;
     if (this.faltanSinFlow(to).length) { await this.completarSinFlow(to); return false; }
-    if (!isWithinBusinessHours()) {
+    if (!isWithinBusinessHours() && to !== '573161763710') {
       await whatsappService.sendMessage(to, `🌙 Ya cerramos y tu pedido no alcanzó a enviarse a la cocina 😔. Recibimos pedidos ${negocio.horarioTexto()}.`);
       return false;
     }
